@@ -15,13 +15,20 @@ import dev.xavier.stein.loader.api.ModContext;
 import dev.xavier.stein.loader.api.Page;
 import dev.xavier.stein.loader.api.Server;
 import dev.xavier.stein.loader.api.SteinMod;
+import dev.xavier.stein.loader.api.draw.EntityAppearance;
+import dev.xavier.stein.loader.api.draw.WorldDraw;
+import dev.xavier.stein.loader.api.event.ClientTick;
+import dev.xavier.stein.loader.api.event.Events;
+import dev.xavier.stein.loader.api.event.GameStarted;
+import dev.xavier.stein.loader.api.event.GameStopping;
+import dev.xavier.stein.loader.api.event.ServerJoined;
+import dev.xavier.stein.loader.api.event.SoundPlay;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.entity.Entity;
 
 import java.io.File;
 import java.util.List;
@@ -103,6 +110,37 @@ public final class SteinReplay implements SteinMod {
     private double deadZ;
     private boolean watchTested;
 
+    /**
+     * Registers the mod's listeners and descriptions. (The API's {@link Events}, imported here,
+     * hides this package's own {@code Events}, which this class does not use.)
+     */
+    public SteinReplay() {
+        Events.on(GameStarted.class, e -> started());
+        Events.on(ServerJoined.class, e -> joined());
+        Events.on(ClientTick.End.class, e -> tick());
+        Events.on(GameStopping.class, e -> config.save());
+        Events.on(
+                SoundPlay.class,
+                e -> {
+                    if (sound(e.sound())) {
+                        e.cancel();
+                    }
+                });
+        EntityAppearance.register(
+                (entity, out) -> {
+                    if (session != null && !session.isActor(entity)) {
+                        out.hidden();
+                    }
+                });
+        WorldDraw.register(
+                WorldDraw.Layer.AFTER_TRANSLUCENT,
+                pt -> {
+                    if (session != null) {
+                        session.render();
+                    }
+                });
+    }
+
     Session session() {
         return session;
     }
@@ -111,8 +149,7 @@ public final class SteinReplay implements SteinMod {
         return files;
     }
 
-    @Override
-    public void afterStartGame() {
+    private void started() {
         log.info(
                 "started ("
                         + (config.get().enabled ? "on" : "off")
@@ -121,8 +158,7 @@ public final class SteinReplay implements SteinMod {
                         + " saved replay(s))");
     }
 
-    @Override
-    public void onJoinGame() {
+    private void joined() {
         recorder.clear();
         if (dying.active()) {
             dying.stop();
@@ -131,8 +167,7 @@ public final class SteinReplay implements SteinMod {
         shownThisDeath = false;
     }
 
-    @Override
-    public void onTickEnd() {
+    private void tick() {
         Minecraft mc = Minecraft.getMinecraft();
         if (session != null) {
             session.endHand(); // just in case: the screen gives the player back right after the
@@ -431,24 +466,22 @@ public final class SteinReplay implements SteinMod {
         }
     }
 
-    /**
+    /*
      * While the replay plays the whole real world goes away (players, mobs, items, what stayed in
-     * place after the death) and only the replay's copies remain.
+     * place after the death) and only the replay's copies remain: the EntityAppearance in the
+     * constructor.
      */
-    @Override
-    public boolean onHideEntity(Object entity) {
-        return session != null && entity instanceof Entity && !session.isActor(entity);
-    }
 
     /**
      * Every world sound (with a position, not repeating) goes into the recording; while the replay
      * plays, the real world's are muted (the music and screen clicks go on) and only the recorded
      * ones play.
+     *
+     * @return true to mute it
      */
-    @Override
-    public Object onPlaySound(Object sound) {
-        if (!(sound instanceof ISound s) || ParticleTap.replaying) {
-            return sound;
+    private boolean sound(ISound s) {
+        if (s == null || ParticleTap.replaying) {
+            return false;
         }
         boolean world = s.getAttenuationType() == ISound.AttenuationType.LINEAR;
         if (world && !s.canRepeat() && s.getSoundLocation() != null) {
@@ -460,19 +493,7 @@ public final class SteinReplay implements SteinMod {
                     s.getVolume(),
                     s.getPitch());
         }
-        return world && session != null ? null : sound;
-    }
-
-    @Override
-    public void onRenderWorld(float partialTicks) {
-        if (session != null) {
-            session.render();
-        }
-    }
-
-    @Override
-    public void onShutdown() {
-        config.save();
+        return world && session != null;
     }
 
     /** Configure, on the Stein Loader menu: the list of saved replays. */

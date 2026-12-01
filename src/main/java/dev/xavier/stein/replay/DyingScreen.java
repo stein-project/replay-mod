@@ -9,6 +9,7 @@
 package dev.xavier.stein.replay;
 
 import dev.xavier.stein.loader.api.Render;
+import dev.xavier.stein.loader.api.helpers.Colors;
 
 import net.minecraft.client.gui.GuiScreen;
 
@@ -43,11 +44,11 @@ final class DyingScreen extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         float red = dying.red(partialTicks);
         if (red > 0) {
-            Render.rect(0, 0, width, height, Render.alpha(RED, red));
+            Render.rect(0, 0, width, height, Colors.alpha(RED, red));
         }
         float f = dying.fade(partialTicks);
         if (f > 0) {
-            Render.rect(0, 0, width, height, Render.alpha(0xFF000000, f));
+            Render.rect(0, 0, width, height, Colors.alpha(0xFF000000, f));
         }
     }
 }
