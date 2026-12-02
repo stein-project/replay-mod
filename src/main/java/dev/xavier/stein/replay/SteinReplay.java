@@ -41,8 +41,8 @@ import java.util.List;
  * and leave-server buttons.
  *
  * <p>On a server that does not allow seeing the replay during the match ({@code liveReplay}, the
- * registry's server rules: Hypixel), nothing opens: the game's death screen stays, and the replay
- * is still recorded and saved, to watch later from the Stein Loader menu.
+ * registry's server rules, as on a large server), nothing opens: the game's death screen stays, and
+ * the replay is still recorded and saved, to watch later from the Stein Loader menu.
  *
  * <p>Every death replay is saved ({@link SavedReplays}, {@link ReplayFile}: the frames and the
  * blocks around) in {@code steinloader/replays}. From the Stein Loader menu (Configure, on Replay)
