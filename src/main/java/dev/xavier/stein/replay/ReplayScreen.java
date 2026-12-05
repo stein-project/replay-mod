@@ -11,6 +11,7 @@ package dev.xavier.stein.replay;
 import dev.xavier.stein.loader.api.Lang;
 import dev.xavier.stein.loader.api.Render;
 import dev.xavier.stein.loader.api.Typeface;
+import dev.xavier.stein.loader.api.helpers.Colors;
 
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -141,7 +142,7 @@ final class ReplayScreen extends GuiScreen {
         bar(s);
         float fade = s.fade(partialTicks);
         if (fade > 0) {
-            Render.rect(0, 0, width, height, Render.alpha(0xFF000000, fade));
+            Render.rect(0, 0, width, height, Colors.alpha(0xFF000000, fade));
         }
         super.drawScreen(mouseX, mouseY, partialTicks); // the buttons, over the fade
     }
